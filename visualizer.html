@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AirWave PC — Chladni Plate</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0a12; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  #hud {
+    position: fixed; top: 14px; left: 16px; pointer-events: none;
+    font: 13px/1.6 Consolas, monospace; color: #6b6b80; text-transform: uppercase;
+  }
+  #hud b { display: block; font-size: 20px; color: #06b6d4; letter-spacing: 2px; }
+  #dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+         background: #b42828; vertical-align: middle; margin-right: 6px; }
+  #dot.on { background: #00ff64; }
+</style>
+</head>
+<body>
+<canvas id="plate"></canvas>
+<div id="hud">
+  <b>AirWave PC</b>
+  <span id="dot"></span><span id="state">waiting for hand — move the mouse</span><br>
+  Raise &#8597; pattern &nbsp; Tilt &#8596; pattern &nbsp; Slide = speed &nbsp; Grasp = freeze
+</div>
+<script>
+const GRID = 48, NODE_COLOR = '#ec4899', WAVE_COLOR = '#06b6d4';
+
+const canvas = document.getElementById('plate');
+const ctx = canvas.getContext('2d');
+const dot = document.getElementById('dot'), stateText = document.getElementById('state');
+
+let width = 0, height = 0, time = 0;
+// Fallback when AirWave sees no hand, so the plate still responds to something.
+const mouse = { x: 0.5, y: 0.5 };
+let vals = { raise: 0.5, tilt: 0.5, slide: 0.3, grasp: 0, detected: false };
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+canvas.addEventListener('mousemove', e => {
+  mouse.x = Math.max(0.1, Math.min(1, e.clientX / width));
+  mouse.y = Math.max(0.1, Math.min(1, e.clientY / height));
+});
+resize();
+
+// Live gesture values from airwave.py; silence on error keeps the page usable standalone.
+async function poll() {
+  try {
+    const r = await fetch('/vals', { cache: 'no-store' });
+    vals = await r.json();
+  } catch (e) { /* server gone: keep the last values */ }
+  dot.className = vals.detected ? 'on' : '';
+  stateText.textContent = vals.detected ? 'hand tracked' : 'waiting for hand — move the mouse';
+  setTimeout(poll, 80);
+}
+poll();
+
+function draw() {
+  const live = vals.detected;
+  const ax = live ? vals.raise : mouse.x;        // Raise/Tilt pick the standing-wave mode
+  const ay = live ? vals.tilt : mouse.y;
+  const grasp = live ? vals.grasp : 0;
+  const speed = 0.008 + (live ? vals.slide : 0.3) * 0.05;
+
+  if (grasp < 0.7) time += speed;                // Grasp holds notes, so it holds the pattern too
+
+  ctx.clearRect(0, 0, width, height);
+  const m = Math.floor(2 + ax * 6);
+  const n = Math.floor(2 + ay * 6);
+  const cellW = width / GRID, cellH = height / GRID;
+
+  for (let r = 0; r < GRID; r++) {
+    for (let c = 0; c < GRID; c++) {
+      const xNorm = (c / GRID - 0.5) * Math.PI * 2;
+      const yNorm = (r / GRID - 0.5) * Math.PI * 2;
+
+      // Chladni 2D standing wave
+      const val = Math.sin(n * xNorm + time) * Math.sin(m * yNorm + time * 0.5)
+                - Math.sin(m * xNorm + time * 0.5) * Math.sin(n * yNorm + time);
+
+      const absVal = Math.abs(val);
+      const px = c * cellW + cellW / 2;
+      const py = r * cellH + cellH / 2;
+
+      if (absVal < 0.15) {
+        // Nodal lines — where the sand would gather
+        ctx.beginPath();
+        ctx.arc(px, py, (1 - absVal / 0.15) * 3, 0, Math.PI * 2);
+        ctx.fillStyle = NODE_COLOR;
+        ctx.fill();
+      } else {
+        const lineLen = Math.min(cellW, cellH) * 0.4 * absVal;
+        const angle = val * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(px - Math.cos(angle) * lineLen, py - Math.sin(angle) * lineLen);
+        ctx.lineTo(px + Math.cos(angle) * lineLen, py + Math.sin(angle) * lineLen);
+        ctx.strokeStyle = WAVE_COLOR;
+        ctx.globalAlpha = Math.min(1, absVal * 0.6);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
