@@ -27,6 +27,18 @@ Play with the PC keyboard (`A S D F G H J K`, `Z X C V B N M`, octave `[` `]`) o
 keyboard (picked up automatically). Drums `Q W E R T Y` toggle a beat, `1`–`7` set BPM,
 `SPACE` sustain, `TAB` recalibrates depth, `ESC` quits.
 
+## Visualizer
+
+```
+python airwave.py --visual
+```
+
+Opens a browser page (`http://127.0.0.1:8420`) with a **Chladni plate** — the sand-on-a-vibrating-plate
+pattern — driven by your hand: **Raise** and **Tilt** pick the standing-wave mode, **Slide** sets how fast
+it moves, **Grasp** freezes it, same as it holds notes. With no hand in frame the mouse drives it.
+No install needed: plain HTML served by Python's own web server. `python visualizer.py` runs it alone
+with simulated gestures.
+
 ## Using your phone as the camera
 
 * **Over Wi-Fi (Android):** install *IP Webcam*, tap *Start server*, then
