@@ -31,6 +31,13 @@ import time
 import urllib.request
 
 import cv2
+
+# MediaPipe imports TensorFlow only for doc generation and only survives a
+# *missing* module — an installed-but-broken TF (protobuf version clash) kills
+# the import instead. We never need TF, so hide it.
+# shortcut: drop these two lines once TF and protobuf agree in your environment.
+sys.modules.setdefault("tensorflow", None)
+
 import mediapipe as mp
 from mediapipe.tasks.python.vision import HandLandmarker, HandLandmarkerOptions, RunningMode
 from mediapipe.tasks.python.core.base_options import BaseOptions
@@ -123,6 +130,18 @@ def draw_hud(screen, fonts, vals, detected, status):
     pygame.display.flip()
 
 
+def show_preview(frame):
+    """Show the camera window. Returns False if this OpenCV build has no GUI."""
+    try:
+        cv2.imshow("AirWave PC - Hand Control", frame)
+        return True
+    except cv2.error:
+        print("[AirWave] No camera preview: this OpenCV has no GUI "
+              "(fix: pip install --force-reinstall opencv-contrib-python). "
+              "Tracking, sound and HUD still run.")
+        return False
+
+
 def draw_skeleton(frame, hand, vals):
     h, w = frame.shape[:2]
     pt = lambda i: (int(hand[i].x * w), int(hand[i].y * h))
@@ -209,6 +228,7 @@ def main():
     space_sus = grasp_sus = False
     sustain = False
     detected = False
+    preview = True
     last_seq = -1
     t0 = time.monotonic()
     clock = pygame.time.Clock()
@@ -241,7 +261,8 @@ def main():
                 for k in DIMS:
                     vals[k] = smoothers[k].update(raw[k])
                 draw_skeleton(frame, hand, vals)
-            cv2.imshow("AirWave PC - Hand Control", frame)
+            if preview:
+                preview = show_preview(frame)
 
         if detected:
             for k in DIMS[:-1]:
@@ -270,7 +291,7 @@ def main():
             if midi_out:
                 midi_out.write_short(0xB0, 64, 127 if sustain else 0)
 
-        if cv2.waitKey(1) & 0xFF == 27:
+        if preview and cv2.waitKey(1) & 0xFF == 27:
             running = False
 
         # ── MIDI keyboard ──
@@ -332,7 +353,8 @@ def main():
 
     # ── clean exit: nothing left hanging ──
     cam.release()
-    cv2.destroyAllWindows()
+    if preview:
+        cv2.destroyAllWindows()
     if viz:
         viz.shutdown()
     if stream:
