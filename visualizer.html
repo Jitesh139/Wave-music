@@ -14,6 +14,31 @@
   #dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
          background: #b42828; vertical-align: middle; margin-right: 6px; }
   #dot.on { background: #00ff64; }
+
+  /* Start screen */
+  #start {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px; text-align: center;
+    background: #0a0a12; font-family: Consolas, monospace; transition: opacity .5s;
+  }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start h1 {
+    margin: 0; font-size: clamp(42px, 9vw, 110px); letter-spacing: 10px;
+    color: #06b6d4; text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(6, 182, 212, .55);
+  }
+  #start p { margin: 0; font-size: clamp(14px, 1.6vw, 20px); color: #ec4899; letter-spacing: 3px; }
+  #start small { font-size: 13px; line-height: 2; color: #6b6b80; text-transform: uppercase; }
+  .glow-btn {
+    margin-top: 10px; padding: 14px 38px; cursor: pointer;
+    font: 16px/1 Consolas, monospace; letter-spacing: 4px; text-transform: uppercase;
+    color: #06b6d4; background: #0a0a12;          /* same as the page background */
+    border: 1px solid #06b6d4; border-radius: 999px;
+    box-shadow: 0 0 18px rgba(6, 182, 212, .35);
+    transition: box-shadow .2s, transform .1s, color .2s;
+  }
+  .glow-btn:hover { color: #ec4899; border-color: #ec4899; box-shadow: 0 0 34px rgba(236, 72, 153, .5); }
+  .glow-btn:active, .glow-btn[data-state="clicked"] { transform: scale(.95); }
 </style>
 </head>
 <body>
@@ -22,6 +47,15 @@
   <b>AirWave PC</b>
   <span id="dot"></span><span id="state">waiting for hand — move the mouse</span><br>
   Raise &#8597; pattern &nbsp; Tilt &#8596; pattern &nbsp; Slide = speed &nbsp; Grasp = freeze
+</div>
+<div id="start">
+  <h1>AirWave PC</h1>
+  <p>Chladni Plate &#183; Your Hand Shapes The Sound</p>
+  <small>
+    Raise &#8597; pattern &nbsp;&#183;&nbsp; Tilt &#8596; pattern<br>
+    Slide = speed &nbsp;&#183;&nbsp; Grasp = freeze &nbsp;&#183;&nbsp; no hand? the mouse drives it
+  </small>
+  <button type="button" class="glow-btn" id="startBtn" aria-label="Start the plate">Start &#10022;</button>
 </div>
 <script>
 const GRID = 48, NODE_COLOR = '#ec4899', WAVE_COLOR = '#06b6d4';
@@ -60,7 +94,6 @@ async function poll() {
   stateText.textContent = vals.detected ? 'hand tracked' : 'waiting for hand — move the mouse';
   setTimeout(poll, 80);
 }
-poll();
 
 function draw() {
   const live = vals.detected;
@@ -111,7 +144,15 @@ function draw() {
   }
   requestAnimationFrame(draw);
 }
-draw();
+
+const startScreen = document.getElementById('start');
+const startBtn = document.getElementById('startBtn');
+startBtn.addEventListener('click', () => {
+  startBtn.dataset.state = 'clicked';
+  startScreen.classList.add('gone');
+  poll();
+  draw();
+}, { once: true });
 </script>
 </body>
 </html>
