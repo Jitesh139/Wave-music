@@ -9,6 +9,7 @@ RUN:
   python airwave.py                          # pick a camera
   python airwave.py --source 192.168.1.5:8080   # phone over Wi-Fi (IP Webcam app)
   python airwave.py --midi loopMIDI          # also send notes + CCs to a DAW
+  python airwave.py --visual                 # + Chladni plate visualizer in the browser
 
 KEYS:
   Notes  : A S D F G H J K  (C4–C5)    Z X C V B N M  (C3–B3)
@@ -38,6 +39,7 @@ import pygame.midi
 
 import camera
 import gestures as g
+import visualizer
 from synth import Synth, start_stream
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +57,7 @@ def parse_args():
     ap.add_argument("--source", help="camera index or phone stream address")
     ap.add_argument("--midi", help="also send to MIDI output whose name contains this (e.g. loopMIDI)")
     ap.add_argument("--no-midi-in", action="store_true", help="don't listen to MIDI keyboards")
+    ap.add_argument("--visual", action="store_true", help="open the Chladni plate visualizer in a browser")
     return ap.parse_args()
 
 
@@ -157,6 +160,8 @@ def main():
     cam = camera.LatestFrame(src, cap)
     print(f"[AirWave] Camera ready: {cam_label}")
 
+    viz = visualizer.start() if args.visual else None
+
     synth = Synth()
     stream = start_stream(synth)
     if stream is None and not args.midi:
@@ -255,6 +260,9 @@ def main():
         else:
             grasp_sus = False      # hand left the frame: never leave notes stuck
 
+        if viz:
+            visualizer.update(vals, detected)
+
         want_sus = space_sus or grasp_sus
         if want_sus != sustain:
             sustain = want_sus
@@ -325,6 +333,8 @@ def main():
     # ── clean exit: nothing left hanging ──
     cam.release()
     cv2.destroyAllWindows()
+    if viz:
+        viz.shutdown()
     if stream:
         stream.stop()
         stream.close()
