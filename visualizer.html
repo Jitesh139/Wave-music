@@ -21,16 +21,6 @@
   #dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
          background: #b42828; vertical-align: middle; margin-right: 6px; }
   #dot.on { background: #00ff64; }
-  .glow-btn {
-    margin-top: 6px; padding: 14px 38px; cursor: pointer; pointer-events: auto;
-    font: 16px/1 Consolas, monospace; letter-spacing: 4px; text-transform: uppercase;
-    color: #06b6d4; background: #0a0a12;        /* same as the page background */
-    border: 1px solid #06b6d4; border-radius: 999px;
-    box-shadow: 0 0 18px rgba(6, 182, 212, .35);
-    transition: box-shadow .2s, transform .1s, color .2s;
-  }
-  .glow-btn:hover { color: #ec4899; border-color: #ec4899; box-shadow: 0 0 34px rgba(236, 72, 153, .5); }
-  .glow-btn:active, .glow-btn[data-state="clicked"] { transform: scale(.95); }
 </style>
 </head>
 <body>
@@ -41,7 +31,6 @@
   <div><span id="dot"></span><span id="state">waiting for hand — move the mouse</span></div>
   <div>Raise &#8597; pattern &nbsp;&#183;&nbsp; Tilt &#8596; pattern &nbsp;&#183;&nbsp;
        Slide = speed &nbsp;&#183;&nbsp; Grasp = freeze</div>
-  <button type="button" class="glow-btn" id="startBtn" aria-label="Start the plate">Start &#10022;</button>
 </div>
 <script>
 const GRID = 48, NODE_COLOR = '#ec4899', WAVE_COLOR = '#06b6d4';
@@ -131,13 +120,8 @@ function draw() {
   requestAnimationFrame(draw);
 }
 
-const startBtn = document.getElementById('startBtn');
-startBtn.addEventListener('click', () => {
-  startBtn.dataset.state = 'clicked';
-  startBtn.style.display = 'none';      // the plate is running; nothing left to start
-  poll();
-  draw();
-}, { once: true });
+poll();
+draw();
 </script>
 </body>
 </html>
